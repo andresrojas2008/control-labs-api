@@ -1,0 +1,11 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const validateLoanUsuarios_1 = require("../middlewares/validateLoanUsuarios");
+const usuarios_controllers_1 = require("../controllers/usuarios_controllers");
+const LoanRouter = (0, express_1.Router)();
+LoanRouter.get('/usuarios', usuarios_controllers_1.UsuariosController.getLoansUsers);
+LoanRouter.post('/new-user', validateLoanUsuarios_1.validateLoanUsuarios, usuarios_controllers_1.UsuariosController.addNewUser);
+LoanRouter.get('/usuarios/:id', usuarios_controllers_1.UsuariosController.getUserById);
+LoanRouter.patch('/usuarios/:id', usuarios_controllers_1.UsuariosController.updateUser);
+LoanRouter.delete('/usuarios/:id', usuarios_controllers_1.UsuariosController.deleteUser);
