@@ -1,27 +1,25 @@
-import { Request, Response, NextFunction } from 'express';
-import { ICreateLoanDTO } from '../dtos/loan.dtos';
+import { NextFunction, Request, Response } from 'express';
+import { ICreateLoanRequestDTO } from '../dtos/loan.dtos';
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_BIGINT = 9223372036854775807n;
 
 const isUuid = (value: unknown): value is string =>
-  typeof value === 'string' &&
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+  typeof value === 'string' && UUID_REGEX.test(value);
 
-const isCreateLoanDTO = (value: unknown): value is ICreateLoanDTO => {
+const isCreateLoanRequestDTO = (value: unknown): value is ICreateLoanRequestDTO => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return false;
   }
 
   const loan = value as Record<string, unknown>;
-  const allowedFields = new Set([
-    'roomId',
-    'instructorId',
-    'guardaId',
-    'numeroPc'
-  ]);
+  const allowedFields = new Set(['roomId', 'instructorId', 'numeroPc']);
+
   return (
     Object.keys(loan).every((key) => allowedFields.has(key)) &&
     isUuid(loan.roomId) &&
     isUuid(loan.instructorId) &&
-    isUuid(loan.guardaId) &&
     typeof loan.numeroPc === 'number' &&
     Number.isInteger(loan.numeroPc)
   );
@@ -34,9 +32,10 @@ export const validateLoanPayload = (
 ): void => {
   const body: unknown = req.body;
 
-  if (!isCreateLoanDTO(body)) {
+  if (!isCreateLoanRequestDTO(body)) {
     res.status(400).json({
       success: false,
+      code: 'VALIDATION_ERROR',
       error: 'Datos del préstamo inválidos.'
     });
     return;
@@ -54,7 +53,7 @@ export const validateLoanIdParameter = (
   const isPositiveBigInt =
     /^[1-9]\d*$/.test(id) &&
     id.length <= 19 &&
-    BigInt(id) <= 9223372036854775807n;
+    BigInt(id) <= MAX_BIGINT;
 
   if (!isPositiveBigInt) {
     res.status(400).json({
@@ -74,12 +73,10 @@ export const validateLoanSearchQuery = (
   next: NextFunction
 ): void => {
   const { roomId } = req.query;
-  const isUuid =
-    roomId === undefined ||
-    (typeof roomId === 'string' &&
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(roomId));
+  const isValidRoomFilter =
+    roomId === undefined || isUuid(roomId);
 
-  if (!isUuid) {
+  if (!isValidRoomFilter) {
     res.status(400).json({
       success: false,
       code: 'VALIDATION_ERROR',

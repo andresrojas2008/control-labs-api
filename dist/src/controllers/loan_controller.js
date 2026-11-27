@@ -4,25 +4,67 @@ exports.LoanController = void 0;
 const container_1 = require("../container");
 const domain_error_1 = require("../errors/domain.error");
 class LoanController {
-    static createLoan = async (req, res) => {
-        const loan = await container_1.loanService.createLoan(req.body);
-        res.status(201).json({ success: true, data: loan });
-    };
-    static getLoansByFilter = async (req, res) => {
-        const { roomId } = req.query;
-        if (roomId !== undefined && typeof roomId !== 'string') {
-            throw new domain_error_1.DomainError('VALIDATION_ERROR', 'El filtro roomId debe ser un texto.');
+    static getScopeFilter(req) {
+        if (req.user?.rol === 'INSTRUCTOR') {
+            return { instructorId: req.user.id };
         }
-        const loans = await container_1.loanService.getLoans({ roomId });
-        res.status(200).json({ success: true, data: loans });
+        if (req.user?.rol === 'GUARDA') {
+            return { guardaId: req.user.id };
+        }
+        return {};
+    }
+    static requireAuthenticatedUser(req) {
+        if (!req.user) {
+            throw new domain_error_1.DomainError('UNAUTHORIZED', 'Debes iniciar sesión para continuar.');
+        }
+        return req.user;
+    }
+    static createLoan = async (req, res, next) => {
+        try {
+            const user = LoanController.requireAuthenticatedUser(req);
+            const loan = await container_1.loanService.createLoan({
+                ...req.body,
+                guardaId: user.id,
+            });
+            res.status(201).json({ success: true, data: loan });
+        }
+        catch (error) {
+            next(error);
+        }
     };
-    static getLoanById = async (req, res) => {
-        const loan = await container_1.loanService.getLoanDetail(Number(req.params.id));
-        res.status(200).json({ success: true, data: loan });
+    static getLoansByFilter = async (req, res, next) => {
+        try {
+            const { roomId } = req.query;
+            const scope = LoanController.getScopeFilter(req);
+            const loans = await container_1.loanService.getLoans({
+                roomId,
+                ...scope,
+            });
+            res.status(200).json({ success: true, data: loans });
+        }
+        catch (error) {
+            next(error);
+        }
     };
-    static acceptLoanInventory = async (req, res) => {
-        const loan = await container_1.loanService.acceptLoan(Number(req.params.id));
-        res.status(200).json({ success: true, data: loan });
+    static getLoanById = async (req, res, next) => {
+        try {
+            const scope = LoanController.getScopeFilter(req);
+            const loan = await container_1.loanService.getLoanDetail(req.params.id, scope);
+            res.status(200).json({ success: true, data: loan });
+        }
+        catch (error) {
+            next(error);
+        }
+    };
+    static acceptLoanInventory = async (req, res, next) => {
+        try {
+            const user = LoanController.requireAuthenticatedUser(req);
+            const loan = await container_1.loanService.acceptLoan(req.params.id, user.id);
+            res.status(200).json({ success: true, data: loan });
+        }
+        catch (error) {
+            next(error);
+        }
     };
 }
 exports.LoanController = LoanController;

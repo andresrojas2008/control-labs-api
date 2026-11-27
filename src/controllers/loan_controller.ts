@@ -1,15 +1,45 @@
 import { NextFunction, Request, Response } from 'express';
 import { loanService } from '../container';
-import { ICreateLoanDTO } from '../dtos/loan.dtos';
+import { ICreateLoanRequestDTO } from '../dtos/loan.dto';
+import { DomainError } from '../errors/domain.error';
+
+type LoanScopeFilter = {
+  instructorId?: string;
+  guardaId?: string;
+};
 
 export class LoanController {
+  private static getScopeFilter(req: Request): LoanScopeFilter {
+    if (req.user?.rol === 'INSTRUCTOR') {
+      return { instructorId: req.user.id };
+    }
+
+    if (req.user?.rol === 'GUARDA') {
+      return { guardaId: req.user.id };
+    }
+
+    return {};
+  }
+
+  private static requireAuthenticatedUser(req: Request) {
+    if (!req.user) {
+      throw new DomainError('UNAUTHORIZED', 'Debes iniciar sesión para continuar.');
+    }
+
+    return req.user;
+  }
+
   public static createLoan = async (
-    req: Request<Record<string, string>, unknown, ICreateLoanDTO>,
+    req: Request<Record<string, string>, unknown, ICreateLoanRequestDTO>,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
-      const loan = await loanService.createLoan(req.body);
+      const user = LoanController.requireAuthenticatedUser(req);
+      const loan = await loanService.createLoan({
+        ...req.body,
+        guardaId: user.id,
+      });
       res.status(201).json({ success: true, data: loan });
     } catch (error) {
       next(error);
@@ -23,7 +53,11 @@ export class LoanController {
   ): Promise<void> => {
     try {
       const { roomId } = req.query;
-      const loans = await loanService.getLoans({ roomId });
+      const scope = LoanController.getScopeFilter(req);
+      const loans = await loanService.getLoans({
+        roomId,
+        ...scope,
+      });
       res.status(200).json({ success: true, data: loans });
     } catch (error) {
       next(error);
@@ -36,7 +70,8 @@ export class LoanController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      const loan = await loanService.getLoanDetail(req.params.id);
+      const scope = LoanController.getScopeFilter(req);
+      const loan = await loanService.getLoanDetail(req.params.id, scope);
       res.status(200).json({ success: true, data: loan });
     } catch (error) {
       next(error);
@@ -49,7 +84,8 @@ export class LoanController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      const loan = await loanService.acceptLoan(req.params.id);
+      const user = LoanController.requireAuthenticatedUser(req);
+      const loan = await loanService.acceptLoan(req.params.id, user.id);
       res.status(200).json({ success: true, data: loan });
     } catch (error) {
       next(error);

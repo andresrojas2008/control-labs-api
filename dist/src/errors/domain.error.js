@@ -6,7 +6,7 @@ class DomainError extends Error {
     constructor(code, message) {
         super(message);
         this.code = code;
-        this.name = 'DomainError';
+        this.name = 'DomainError', 'UNAUTHORIZED', 'FORBIDDEN';
     }
 }
 exports.DomainError = DomainError;
