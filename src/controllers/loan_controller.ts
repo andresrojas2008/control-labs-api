@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { loanService } from '../container';
-import { ICreateLoanRequestDTO } from '../dtos/loan.dto';
+import { ICreateLoanRequestDTO } from '../dtos/loan.dtos';
 import { DomainError } from '../errors/domain.error';
 
 type LoanScopeFilter = {
