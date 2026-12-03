@@ -1,4 +1,9 @@
-export type DomainErrorCode = 'VALIDATION_ERROR' | 'NOT_FOUND' | 'CONFLICT';
+export type DomainErrorCode =
+  | 'VALIDATION_ERROR'
+  | 'NOT_FOUND'
+  | 'CONFLICT'
+  | 'UNAUTHORIZED'
+  | 'FORBIDDEN';
 
 export class DomainError extends Error {
   constructor(
@@ -6,6 +11,6 @@ export class DomainError extends Error {
     message: string
   ) {
     super(message);
-    this.name = 'DomainError', 'UNAUTHORIZED', 'FORBIDDEN';
+    this.name = 'DomainError';
   }
 }
